@@ -20,6 +20,10 @@
 
 package me.fallenbreath.letmeclickandsend;
 
+/**
+ * mc >= 1.21.5: subproject 1.21.5-fabric
+ * mc <  1.21.5: subproject 1.19.2-fabric (main project)  <--------
+ */
 public class LmcasConfig
 {
 	// implemented in mc1.21.5+

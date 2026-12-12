@@ -32,6 +32,10 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.regex.Pattern;
 
+/**
+ * mc >= 1.21.5: subproject 1.21.5-fabric                 <--------
+ * mc <  1.21.5: subproject 1.19.2-fabric (main project)
+ */
 public class LmcasConfig
 {
 	private static final LmcasConfig INSTANCE = new LmcasConfig();
