@@ -21,59 +21,17 @@
 package me.fallenbreath.letmeclickandsend.mixins;
 
 import me.fallenbreath.letmeclickandsend.LmcasConfig;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Style;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.Slice;
 
 @Mixin(Screen.class)
 public abstract class ScreenMixin
 {
-	@Shadow
-	@Nullable
-	protected Minecraft minecraft;
-
-	@Unique
-	private boolean cancelThisCommandSendSinceChatWasSent = false;
-
-	@ModifyVariable(
-			method = "handleComponentClicked",
-			slice = @Slice(
-					from = @At(
-							value = "INVOKE",
-							target = "Lnet/minecraft/network/chat/ClickEvent$RunCommand;command()Ljava/lang/String;"
-					)
-			),
-			at = @At(
-					value = "INVOKE",
-					target = "Ljava/lang/String;startsWith(Ljava/lang/String;)Z",
-					args = "log=true"
-			),
-			ordinal = 1,
-			require = 1,
-			allow = 1
-	)
-	private String justSendTheChat$letmeclickandsend(String command)
-	{
-		this.cancelThisCommandSendSinceChatWasSent = false;
-		if (this.minecraft != null && this.minecraft.player != null)
-		{
-			if (LmcasConfig.getInstance().getSendChatPattern().matcher(command).matches())
-			{
-				this.minecraft.player.connection.sendChat(command);
-				this.cancelThisCommandSendSinceChatWasSent = true;
-			}
-		}
-		return command;
-	}
-
 	@Redirect(
 			method = "handleComponentClicked",
 			at = @At(
@@ -83,15 +41,18 @@ public abstract class ScreenMixin
 			require = 1,
 			allow = 1
 	)
-	private boolean skipIfChatWasSent$letmeclickandsend(ClientPacketListener instance, String command)
+	private boolean justSendTheChat$letmeclickandsend(ClientPacketListener instance, String command, Style style)
 	{
-		if (this.cancelThisCommandSendSinceChatWasSent)
+		if (style.getClickEvent() instanceof ClickEvent.RunCommand runCommand)
 		{
-			this.cancelThisCommandSendSinceChatWasSent = false;
-			return true;
+			String originalCommand = runCommand.command();
+			if (LmcasConfig.getInstance().getSendChatPattern().matcher(originalCommand).matches())
+			{
+				instance.sendChat(originalCommand);
+				return true;
+			}
 		}
 
-		// vanilla
 		return instance.sendUnsignedCommand(command);
 	}
 }
